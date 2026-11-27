@@ -1,0 +1,29 @@
+/**
+ * Composition root: lê a configuração, cria as dependências concretas e sobe o servidor.
+ */
+import { buildApp } from './app.js';
+import { loadEnv } from './infra/config/env.js';
+import { createPrismaClient, isDatabaseUp } from './infra/db/prisma.js';
+
+async function main() {
+  const env = loadEnv();
+  const prisma = createPrismaClient();
+
+  const app = await buildApp({ env, checkDatabase: () => isDatabaseUp(prisma) });
+
+  const shutdown = async (signal: string) => {
+    app.log.info({ signal }, 'Encerrando');
+    await app.close();
+    await prisma.$disconnect();
+    process.exit(0);
+  };
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+  await app.listen({ host: env.HOST, port: env.PORT });
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});
