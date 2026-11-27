@@ -1,0 +1,187 @@
+// Modelo de dados da loja de instrumentos musicais.
+// Valores monetários são sempre inteiros em centavos (sufixo "Cents").
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  orders Order[]
+
+  @@map("users")
+}
+
+model Category {
+  id   String @id @default(uuid()) @db.Uuid
+  slug String @unique
+  name String
+
+  products Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id          String   @id @default(uuid()) @db.Uuid
+  slug        String   @unique
+  name        String
+  brand       String
+  description String
+  priceCents  Int      @map("price_cents")
+  stock       Int
+  imageUrl    String?  @map("image_url")
+  active      Boolean  @default(true)
+  categoryId  String   @map("category_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  category   Category    @relation(fields: [categoryId], references: [id])
+  orderItems OrderItem[]
+
+  @@index([categoryId])
+  @@map("products")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELED
+  FAILED
+  REFUNDED
+}
+
+model Order {
+  id              String      @id @default(uuid()) @db.Uuid
+  userId          String      @map("user_id") @db.Uuid
+  status          OrderStatus @default(PENDING)
+  subtotalCents   Int         @map("subtotal_cents")
+  shippingCents   Int         @map("shipping_cents")
+  totalCents      Int         @map("total_cents")
+  // Chave enviada pelo front para evitar pedidos duplicados em retries/duplo clique.
+  idempotencyKey  String?     @map("idempotency_key")
+  // Preenchido quando o estoque reservado é devolvido; garante que isso aconteça uma única vez.
+  stockReleasedAt DateTime?   @map("stock_released_at")
+
+  // Endereço de entrega copiado no momento da compra.
+  shippingZipCode    String  @map("shipping_zip_code")
+  shippingStreet     String  @map("shipping_street")
+  shippingNumber     String  @map("shipping_number")
+  shippingComplement String? @map("shipping_complement")
+  shippingDistrict   String  @map("shipping_district")
+  shippingCity       String  @map("shipping_city")
+  shippingState      String  @map("shipping_state") @db.Char(2)
+
+  // Dados do comprador. Só os 4 últimos dígitos do documento são guardados (minimização de dados).
+  buyerName          String @map("buyer_name")
+  buyerEmail         String @map("buyer_email")
+  buyerPhone         String @map("buyer_phone")
+  buyerDocumentLast4 String @map("buyer_document_last4") @db.Char(4)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user    User        @relation(fields: [userId], references: [id])
+  items   OrderItem[]
+  payment Payment?
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String @id @default(uuid()) @db.Uuid
+  orderId        String @map("order_id") @db.Uuid
+  productId      String @map("product_id") @db.Uuid
+  // Cópias no momento da compra: o pedido não muda se o produto mudar depois.
+  productName    String @map("product_name")
+  unitPriceCents Int    @map("unit_price_cents")
+  quantity       Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+enum PaymentGateway {
+  JUNTOSEFAZ
+  FAKE
+}
+
+enum PaymentMethod {
+  PIX
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELED
+  FAILED
+  REFUNDED
+}
+
+model Payment {
+  // Este id é enviado ao gateway como "reference".
+  id               String         @id @default(uuid()) @db.Uuid
+  orderId          String         @unique @map("order_id") @db.Uuid
+  gateway          PaymentGateway
+  method           PaymentMethod  @default(PIX)
+  status           PaymentStatus  @default(PENDING)
+  amountCents      Int            @map("amount_cents")
+  currency         String         @default("BRL") @db.Char(3)
+  gatewayPaymentId String?        @unique @map("gateway_payment_id")
+  pixCode          String?        @map("pix_code")
+  failureReason    String?        @map("failure_reason")
+  expiresAt        DateTime       @map("expires_at")
+  paidAt           DateTime?      @map("paid_at")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+
+  order  Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  events PaymentEvent[]
+
+  @@index([status, expiresAt])
+  @@map("payments")
+}
+
+enum PaymentEventSource {
+  CREATE
+  SIMULATION
+  SYNC
+  WEBHOOK
+  EXPIRATION_JOB
+}
+
+// Trilha de auditoria: toda resposta/aviso do gateway que mexe (ou tenta mexer) no pagamento.
+model PaymentEvent {
+  id            String             @id @default(uuid()) @db.Uuid
+  paymentId     String             @map("payment_id") @db.Uuid
+  source        PaymentEventSource
+  gatewayStatus String?            @map("gateway_status")
+  fromStatus    PaymentStatus?     @map("from_status")
+  toStatus      PaymentStatus?     @map("to_status")
+  applied       Boolean
+  rawPayload    Json?              @map("raw_payload")
+  createdAt     DateTime           @default(now()) @map("created_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId, createdAt])
+  @@map("payment_events")
+}
