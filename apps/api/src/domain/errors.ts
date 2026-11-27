@@ -45,4 +45,3 @@ export class BusinessRuleError extends AppError {
     super('VALIDATION_ERROR', message, details);
   }
 }
-
