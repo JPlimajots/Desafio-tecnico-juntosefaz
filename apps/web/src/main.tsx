@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { App } from './App';
+import { CartProvider } from './features/cart/CartContext';
 import './index.css';
 
 const queryClient = new QueryClient({
@@ -15,9 +16,11 @@ if (!root) throw new Error('Elemento #root não encontrado');
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <CartProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </CartProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

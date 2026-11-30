@@ -1,25 +1,59 @@
-import { Route, Routes } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
+import { Layout } from './components/Layout';
+import { RequireAuth } from './components/RequireAuth';
+import { EmptyState } from './components/ui';
+import { LoginPage, RegisterPage } from './pages/AuthPages';
+import { CartPage } from './pages/CartPage';
+import { CatalogPage } from './pages/CatalogPage';
+import { CheckoutPage } from './pages/CheckoutPage';
+import { OrderPage } from './pages/OrderPage';
+import { OrdersPage } from './pages/OrdersPage';
+import { ProductPage } from './pages/ProductPage';
 
-/** Estrutura base. As páginas (catálogo, carrinho, checkout, pedidos) entram nos próximos módulos. */
 export function App() {
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <span className="text-xl font-bold text-brand-600">Acorde</span>
-          <span className="text-sm text-stone-500">Loja de instrumentos musicais</span>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-10">
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <p className="text-stone-600">Em construção: o catálogo chega no próximo módulo.</p>
-            }
-          />
-        </Routes>
-      </main>
-    </div>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<CatalogPage />} />
+        <Route path="produtos/:slug" element={<ProductPage />} />
+        <Route path="carrinho" element={<CartPage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="cadastro" element={<RegisterPage />} />
+        <Route
+          path="checkout"
+          element={
+            <RequireAuth>
+              <CheckoutPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="pedidos"
+          element={
+            <RequireAuth>
+              <OrdersPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="pedidos/:id"
+          element={
+            <RequireAuth>
+              <OrderPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <EmptyState title="Página não encontrada">
+              <Link to="/" className="font-medium text-brand-700 underline">
+                Voltar para a loja
+              </Link>
+            </EmptyState>
+          }
+        />
+      </Route>
+    </Routes>
   );
 }
