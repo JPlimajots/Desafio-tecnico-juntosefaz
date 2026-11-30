@@ -9,8 +9,17 @@ import { TEST_DATABASE_URL } from './helpers/test-database.js';
  */
 export default function setup() {
   const prismaCli = createRequire(import.meta.url).resolve('prisma/build/index.js');
-  execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
-    env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
-    stdio: 'pipe',
-  });
+  try {
+    execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
+      env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
+      stdio: 'pipe',
+    });
+  } catch (error) {
+    // Mostra só a mensagem do Prisma (ex.: banco fora do ar), sem o despejo de bytes.
+    const stderr = (error as { stderr?: Buffer }).stderr?.toString() ?? '';
+    const reason = stderr.split('\n').find((line) => line.startsWith('Error:')) ?? stderr;
+    throw new Error(
+      `Não foi possível preparar o banco de teste. O Postgres está de pé (docker compose up -d db)?\n${reason}`,
+    );
+  }
 }

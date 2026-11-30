@@ -67,4 +67,3 @@ export class PrismaProductRepository implements ProductRepository {
     });
   }
 }
-

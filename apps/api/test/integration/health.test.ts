@@ -26,4 +26,14 @@ describe('GET /api/v1/health', () => {
     });
     await app.close();
   });
+
+  it('gera a documentação OpenAPI com todas as rotas', async () => {
+    const app = await buildTestApp();
+    const response = await app.inject({ method: 'GET', url: '/docs/json' });
+    expect(response.statusCode).toBe(200);
+    expect(Object.keys(response.json().paths)).toEqual(
+      expect.arrayContaining(['/api/v1/products', '/api/v1/orders', '/api/v1/orders/{id}']),
+    );
+    await app.close();
+  });
 });

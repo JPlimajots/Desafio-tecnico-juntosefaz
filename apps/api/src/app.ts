@@ -48,7 +48,7 @@ export async function buildApp(container: Container) {
   });
   await app.register(cookie);
   await registerAuth(app, env);
-    // Nos testes automatizados o limite fica desligado: eles fazem dezenas de cadastros por minuto.
+  // Nos testes automatizados o limite fica desligado: eles fazem dezenas de cadastros por minuto.
   if (env.NODE_ENV !== 'test') {
     await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
   }
@@ -68,7 +68,7 @@ export async function buildApp(container: Container) {
   await app.register(healthRoutes(container), { prefix: '/api/v1' });
   await app.register(catalogRoutes(container), { prefix: '/api/v1' });
   await app.register(authRoutes(container), { prefix: '/api/v1' });
-    await app.register(orderRoutes(container), { prefix: '/api/v1' });
+  await app.register(orderRoutes(container), { prefix: '/api/v1' });
 
   return app;
 }
