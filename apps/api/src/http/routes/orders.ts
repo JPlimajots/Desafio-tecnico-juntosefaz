@@ -26,11 +26,11 @@ const createOrderBody = z.object({
     .max(20),
   shipping: z.object({
     zipCode: z.string().transform(onlyDigits).pipe(z.string().length(8, 'CEP inválido')),
-    street: z.string().trim().min(2).max(120),
-    number: z.string().trim().min(1).max(10),
+    street: z.string().trim().min(2, 'Informe a rua').max(120),
+    number: z.string().trim().min(1, 'Informe o número').max(10),
     complement: z.string().trim().max(60).optional(),
-    district: z.string().trim().min(2).max(60),
-    city: z.string().trim().min(2).max(60),
+    district: z.string().trim().min(2, 'Informe o bairro').max(60),
+    city: z.string().trim().min(2, 'Informe a cidade').max(60),
     state: z.string().trim().toUpperCase().pipe(z.enum(UFS, 'UF inválida')),
   }),
   buyer: z.object({

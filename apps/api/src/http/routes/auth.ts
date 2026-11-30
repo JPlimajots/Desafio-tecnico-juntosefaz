@@ -43,7 +43,7 @@ export const authRoutes =
           summary: 'Autentica e inicia a sessão (cookie httpOnly)',
           body: z.object({
             email: z.email('E-mail inválido'),
-            password: z.string().min(1).max(72),
+            password: z.string().min(1, 'Informe a senha').max(72),
           }),
           response: { 200: z.object({ user: userSchema }) },
         },
