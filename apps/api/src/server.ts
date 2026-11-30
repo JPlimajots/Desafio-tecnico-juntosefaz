@@ -5,15 +5,24 @@ import { buildApp } from './app.js';
 import { loadEnv } from './infra/config/env.js';
 import { createContainer } from './container.js';
 import { createPrismaClient } from './infra/db/prisma.js';
+import { startExpirationJob } from './infra/jobs/expiration-job.js';
 
 async function main() {
   const env = loadEnv();
   const prisma = createPrismaClient();
 
-  const app = await buildApp(createContainer({ env, prisma }));
+  const container = createContainer({ env, prisma });
+  const app = await buildApp(container);
+
+  const stopExpirationJob = startExpirationJob({
+    useCase: container.useCases.expireOverduePayments,
+    intervalMs: 60_000,
+    logger: app.log,
+  });
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'Encerrando');
+    stopExpirationJob();
     await app.close();
     await prisma.$disconnect();
     process.exit(0);
