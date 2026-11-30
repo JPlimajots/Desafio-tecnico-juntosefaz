@@ -3,13 +3,14 @@
  */
 import { buildApp } from './app.js';
 import { loadEnv } from './infra/config/env.js';
-import { createPrismaClient, isDatabaseUp } from './infra/db/prisma.js';
+import { createContainer } from './container.js';
+import { createPrismaClient } from './infra/db/prisma.js';
 
 async function main() {
   const env = loadEnv();
   const prisma = createPrismaClient();
 
-  const app = await buildApp({ env, checkDatabase: () => isDatabaseUp(prisma) });
+  const app = await buildApp(createContainer({ env, prisma }));
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'Encerrando');

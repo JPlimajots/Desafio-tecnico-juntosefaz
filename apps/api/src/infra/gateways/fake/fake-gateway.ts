@@ -51,7 +51,11 @@ export class FakeGateway implements PaymentGateway {
     }
     const status = statusByAction[action];
     this.payments.set(gatewayPaymentId, status);
-    return { status, gatewayStatus: action, raw: { id: gatewayPaymentId, action, simulated: true } };
+    return {
+      status,
+      gatewayStatus: action,
+      raw: { id: gatewayPaymentId, action, simulated: true },
+    };
   }
 
   private throwIfFailureScheduled() {

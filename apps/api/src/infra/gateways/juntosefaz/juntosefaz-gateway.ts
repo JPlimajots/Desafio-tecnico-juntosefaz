@@ -73,10 +73,9 @@ export class JuntosSeFazGateway implements PaymentGateway {
   }
 
   async simulate(gatewayPaymentId: string, action: SimulationAction): Promise<GatewayStatusResult> {
-    const body = await this.request(
-      `/payments/${encodeURIComponent(gatewayPaymentId)}/${action}`,
-      { reason: `Simulação (${action}) pela loja` },
-    );
+    const body = await this.request(`/payments/${encodeURIComponent(gatewayPaymentId)}/${action}`, {
+      reason: `Simulação (${action}) pela loja`,
+    });
 
     const parsed = actionResponseSchema.safeParse(body);
     if (!parsed.success) {

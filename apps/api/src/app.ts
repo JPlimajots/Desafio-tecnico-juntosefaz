@@ -11,20 +11,19 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
-import type { Env } from './infra/config/env.js';
+import type { Container } from './container.js';
+import { registerAuth } from './http/plugins/auth.js';
 import { registerErrorHandler } from './http/plugins/error-handler.js';
-import { healthRoutes, type HealthDeps } from './http/routes/health.js';
-
-export interface AppDeps extends HealthDeps {
-  env: Env;
-}
+import { authRoutes } from './http/routes/auth.js';
+import { catalogRoutes } from './http/routes/catalog.js';
+import { healthRoutes } from './http/routes/health.js';
 
 /**
  * Monta a aplicação Fastify recebendo as dependências prontas (composition root em server.ts).
  * Os testes de integração usam esta mesma função com dependências de teste.
  */
-export async function buildApp(deps: AppDeps) {
-  const { env } = deps;
+export async function buildApp(container: Container) {
+  const { env } = container;
 
   const app = Fastify({
     logger:
@@ -47,6 +46,7 @@ export async function buildApp(deps: AppDeps) {
     credentials: true,
   });
   await app.register(cookie);
+  await registerAuth(app, env);
   await app.register(rateLimit, { max: 100, timeWindow: '1 minute' });
 
   await app.register(swagger, {
@@ -61,7 +61,9 @@ export async function buildApp(deps: AppDeps) {
   });
   await app.register(swaggerUi, { routePrefix: '/docs' });
 
-  await app.register(healthRoutes(deps), { prefix: '/api/v1' });
+  await app.register(healthRoutes(container), { prefix: '/api/v1' });
+  await app.register(catalogRoutes(container), { prefix: '/api/v1' });
+  await app.register(authRoutes(container), { prefix: '/api/v1' });
 
   return app;
 }
