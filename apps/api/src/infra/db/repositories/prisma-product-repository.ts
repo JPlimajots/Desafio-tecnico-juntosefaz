@@ -59,4 +59,12 @@ export class PrismaProductRepository implements ProductRepository {
       orderBy: { name: 'asc' },
     });
   }
+
+  findActiveByIds(ids: string[]) {
+    return this.prisma.product.findMany({
+      where: { id: { in: ids }, active: true },
+      select: productSelect,
+    });
+  }
 }
+

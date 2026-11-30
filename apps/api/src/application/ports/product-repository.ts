@@ -27,5 +27,6 @@ export interface ProductRepository {
   /** Lista só produtos ativos, já paginados. */
   list(filters: ProductFilters): Promise<{ items: Product[]; total: number }>;
   findActiveBySlug(slug: string): Promise<Product | null>;
+    findActiveByIds(ids: string[]): Promise<Product[]>;
   listCategories(): Promise<Category[]>;
 }
