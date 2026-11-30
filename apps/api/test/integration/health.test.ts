@@ -1,39 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidEnvironmentError, loadEnv } from '../../src/infra/config/env.js';
+import { buildTestApp } from '../helpers/test-app.js';
 
-const base = {
-  DATABASE_URL: 'postgresql://user:pass@localhost:5432/loja',
-  JWT_SECRET: 'a'.repeat(32),
-  PAYMENT_GATEWAY: 'fake',
-};
-
-describe('loadEnv', () => {
-  it('aplica os valores padrão', () => {
-    const env = loadEnv(base);
-    expect(env.PORT).toBe(3333);
-    expect(env.PIX_EXPIRATION_MINUTES).toBe(30);
-    expect(env.PAYMENT_SIMULATION_ENABLED).toBe(false);
+describe('GET /api/v1/health', () => {
+  it('responde 200 quando o banco está de pé', async () => {
+    const app = await buildTestApp({ checkDatabase: async () => true });
+    const response = await app.inject({ method: 'GET', url: '/api/v1/health' });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: 'ok', database: 'up' });
+    await app.close();
   });
 
-  it('converte booleanos vindos de string', () => {
-    expect(
-      loadEnv({ ...base, PAYMENT_SIMULATION_ENABLED: 'true' }).PAYMENT_SIMULATION_ENABLED,
-    ).toBe(true);
+  it('responde 503 quando o banco está fora', async () => {
+    const app = await buildTestApp({ checkDatabase: async () => false });
+    const response = await app.inject({ method: 'GET', url: '/api/v1/health' });
+    expect(response.statusCode).toBe(503);
+    await app.close();
   });
 
-  it('exige o token quando o gateway é a Juntos Se Faz', () => {
-    expect(() => loadEnv({ ...base, PAYMENT_GATEWAY: 'juntosefaz' })).toThrow(/JUNTOSEFAZ_TOKEN/);
-  });
-
-  it('lista todas as variáveis inválidas de uma vez', () => {
-    try {
-      loadEnv({ JWT_SECRET: 'curto' });
-      expect.unreachable();
-    } catch (error) {
-      expect(error).toBeInstanceOf(InvalidEnvironmentError);
-      const { issues } = error as InvalidEnvironmentError;
-      expect(issues.some((i) => i.startsWith('DATABASE_URL'))).toBe(true);
-      expect(issues.some((i) => i.startsWith('JWT_SECRET'))).toBe(true);
-    }
+  it('usa o formato padrão de erro para rotas inexistentes', async () => {
+    const app = await buildTestApp();
+    const response = await app.inject({ method: 'GET', url: '/api/v1/nao-existe' });
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({
+      error: { code: 'NOT_FOUND', message: 'Rota não encontrada' },
+    });
+    await app.close();
   });
 });

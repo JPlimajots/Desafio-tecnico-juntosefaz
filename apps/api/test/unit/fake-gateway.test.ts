@@ -33,6 +33,8 @@ describe('FakeGateway', () => {
     await expect(
       gateway.createPixPayment({ reference: 'p', amountCents: 1 }),
     ).rejects.toBeInstanceOf(PaymentGatewayError);
-    await expect(gateway.createPixPayment({ reference: 'p', amountCents: 1 })).resolves.toBeTruthy();
+    await expect(
+      gateway.createPixPayment({ reference: 'p', amountCents: 1 }),
+    ).resolves.toBeTruthy();
   });
 });
