@@ -17,6 +17,8 @@ export const envSchema = z
 
     JWT_SECRET: z.string().min(32, 'JWT_SECRET precisa ter pelo menos 32 caracteres'),
     JWT_EXPIRES_IN: z.string().default('1d'),
+        // true exige HTTPS para o navegador enviar o cookie de sessão. Em produção com HTTPS, use true.
+    COOKIE_SECURE: booleanFromString.default(false),
     CORS_ORIGIN: z.string().default('http://localhost:5173'),
 
     PAYMENT_GATEWAY: z.enum(['juntosefaz', 'fake']).default('juntosefaz'),
