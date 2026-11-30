@@ -45,3 +45,15 @@ export class BusinessRuleError extends AppError {
     super('VALIDATION_ERROR', message, details);
   }
 }
+
+export class InsufficientStockError extends AppError {
+  constructor(product: { productId: string; productName: string }) {
+    super('INSUFFICIENT_STOCK', `Estoque insuficiente para "${product.productName}"`, product);
+  }
+}
+
+export class SimulationDisabledError extends AppError {
+  constructor() {
+    super('SIMULATION_DISABLED', 'A simulação de pagamento está desativada neste ambiente');
+  }
+}
