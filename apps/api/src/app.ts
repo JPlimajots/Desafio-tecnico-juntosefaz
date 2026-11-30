@@ -27,6 +27,7 @@ export async function buildApp(container: Container) {
   const { env } = container;
 
   const app = Fastify({
+    trustProxy: env.TRUST_PROXY,
     logger:
       env.NODE_ENV === 'test'
         ? false

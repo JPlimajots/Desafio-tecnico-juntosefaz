@@ -20,6 +20,9 @@ export const envSchema = z
     // true exige HTTPS para o navegador enviar o cookie de sessão. Em produção com HTTPS, use true.
     COOKIE_SECURE: booleanFromString.default(false),
     CORS_ORIGIN: z.string().default('http://localhost:5173'),
+    // true quando a API fica atrás de um proxy (como o nginx): o IP real do cliente vem do
+    // X-Forwarded-For. Sem isso, o rate limit veria todo mundo com o IP do proxy.
+    TRUST_PROXY: booleanFromString.default(false),
 
     PAYMENT_GATEWAY: z.enum(['juntosefaz', 'fake']).default('juntosefaz'),
     PAYMENT_SIMULATION_ENABLED: booleanFromString.default(false),

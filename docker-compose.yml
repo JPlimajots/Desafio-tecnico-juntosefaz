@@ -23,6 +23,7 @@ services:
     environment:
       DATABASE_URL: postgresql://loja:loja@db:5432/loja
       NODE_ENV: production
+      TRUST_PROXY: 'true'
     ports:
       - '3333:3333'
     depends_on:
